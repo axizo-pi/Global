@@ -1,0 +1,87 @@
+#
+# Basic stuff copied from V3DLib Makefile and sub-makefiles.
+#
+MAKEFLAGS += --no-print-directory
+
+DEBUG=1
+
+ifeq ($(DEBUG), 1)
+$(info Using default DEBUG=1)
+$(info To override, call make with `make (-e) `DEBUG=0`)
+endif
+
+BASE=~/projects/Global
+
+# Object directory
+OBJDIR := ${BASE}/obj
+
+CXX_FLAGS = \
+ -Wall \
+ -Wconversion \
+ -Wno-psabi \
+ -pthread
+
+# Debug mode
+ifeq ($(DEBUG), 1)
+  CXX_FLAGS += -DDEBUG -g
+  OBJDIR := $(OBJDIR)/debug
+else
+  # -DNDEBUG	disables assertions
+  # -g0 still adds debug info, using -s instead
+  CXX_FLAGS += -DNDEBUG -s -Wno-unused-variable -Wno-unused-but-set-variable
+  OBJDIR := $(OBJDIR)/release
+endif
+
+OBJ := \
+  src/Timer.o  \
+  src/debug.o  \
+  src/string.o  \
+  src/Log.o  \
+  src/helpers.o  \
+  src/basics.o
+
+LIB = $(patsubst %,$(OBJDIR)/%,$(OBJ))
+$(info LIB:  $(LIB))
+
+#
+# Dependencies from list of object files
+#
+-include $(LIB:.o=.d)
+
+#.PHONY: help clean all lib test $(EXAMPLES) init
+.PHONY: all init clean
+#
+# Following prevents deletion of object files after linking.
+# Otherwise, deletion happens for targets of the form '%.o'.
+#
+.PRECIOUS: $(OBJDIR)/%.o
+
+LIB = $(patsubst %,$(OBJDIR)/%,$(OBJ))
+
+
+CPP=g++ -std=c++17 -c -MMD -MP -MF"$(@:%.o=%.d)" $(CXX_FLAGS)
+
+#
+# Rule for creating c++ object files
+#
+$(OBJDIR)/%.o: %.cpp | init
+	@echo Compiling $<
+	@mkdir -p $(@D)
+	@$(CPP) -o $@ $< 
+
+
+#############################################################
+
+LIBGLOBAL=$(OBJDIR)/libglobal.a
+
+all: $(LIBGLOBAL)
+
+init:
+	@mkdir -p $(OBJDIR)/src
+
+clean:
+	@$(SUDO) rm -rf obj/*
+
+$(LIBGLOBAL): $(LIB)
+	@echo Creating $@
+	@ar rcs $@ $^
