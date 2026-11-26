@@ -10,7 +10,8 @@ $(info Using default DEBUG=1)
 $(info To override, call make with `make (-e) `DEBUG=0`)
 endif
 
-BASE=~/projects/Global
+#BASE=~/projects/Global
+BASE=.
 
 # Object directory
 OBJDIR := ${BASE}/obj
@@ -35,9 +36,9 @@ endif
 OBJ := \
   src/Timer.o  \
   src/debug.o  \
-  src/string.o  \
+  src/gstring.o  \
   src/Log.o  \
-  src/helpers.o  \
+  src/ghelpers.o  \
   src/basics.o
 
 LIB = $(patsubst %,$(OBJDIR)/%,$(OBJ))
@@ -59,7 +60,7 @@ $(info LIB:  $(LIB))
 LIB = $(patsubst %,$(OBJDIR)/%,$(OBJ))
 
 
-CPP=g++ -std=c++17 -c -MMD -MP -MF"$(@:%.o=%.d)" $(CXX_FLAGS)
+CPP=g++ -std=c++17 -c -MMD -MP -MF"$(@:%.o=%.d)" -L $(BASE)/src $(CXX_FLAGS)
 
 #
 # Rule for creating c++ object files
@@ -72,7 +73,7 @@ $(OBJDIR)/%.o: %.cpp | init
 
 #############################################################
 
-LIBGLOBAL=$(OBJDIR)/libglobal.a
+LIBGLOBAL=$(OBJDIR)/libGlobal.a
 
 all: $(LIBGLOBAL)
 
@@ -82,6 +83,11 @@ init:
 clean:
 	@$(SUDO) rm -rf obj/*
 
+#$(LIBGLOBAL): $(LIB)
+#	@echo Creating $@
+#	@ar rcs $@ $^
+
 $(LIBGLOBAL): $(LIB)
 	@echo Creating $@
-	@ar rcs $@ $^
+	@mkdir -p $(@D)
+	@ar qcs $@ $(LIB)

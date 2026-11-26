@@ -14,9 +14,7 @@
 // - tv_usec has a value in the range 0 to 999,999.
 //
 ///////////////////////////////////////////////////////////////////////////////
-#include "Timer.h"
-#include "Log.h"
-#include "global.h"
+#include "gglobal.h"
 #include <algorithm>  // sort()
 #include <cstddef>    // NULL
 #include <cstdio>     // printf()

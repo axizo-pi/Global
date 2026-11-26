@@ -1,4 +1,4 @@
-#include "global.h"
+#include "gglobal.h"
 #include <iostream>
 #include <filesystem>
 #include <fstream>

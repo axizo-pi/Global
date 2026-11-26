@@ -1,5 +1,4 @@
-#include "basics.h"
-#include "global.h"
+#include "gglobal.h"
 #include <sstream>
 
 

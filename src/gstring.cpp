@@ -1,5 +1,4 @@
-#include "string.h"
-#include "global.h"
+#include "gglobal.h"
 #include <iostream>
 #include <iterator>
 #include <algorithm>  // find_if()
