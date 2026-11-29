@@ -83,10 +83,6 @@ init:
 clean:
 	@$(SUDO) rm -rf obj/*
 
-#$(LIBGLOBAL): $(LIB)
-#	@echo Creating $@
-#	@ar rcs $@ $^
-
 $(LIBGLOBAL): $(LIB)
 	@echo Creating $@
 	@mkdir -p $(@D)

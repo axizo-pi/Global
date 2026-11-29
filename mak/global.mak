@@ -3,6 +3,8 @@
 #
 # For the time being, use DEBUG version
 #
+#$(info Entered global.mak)
+
 GLOBAL_DIR=$(BASE)/sub/Global/obj/debug
 
 GLOBAL_LIB=$(GLOBAL_DIR)/libGlobal.a
