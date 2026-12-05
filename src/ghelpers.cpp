@@ -5,7 +5,6 @@
 #include <fstream>
 
 namespace fs = std::filesystem; // Alias for brevity
-using namespace Log;
 using namespace std;
 
 /**
@@ -21,7 +20,7 @@ bool ensure_path_exists(std::string const &path) {
 
   if (!fs::exists(path)) {
     if (!fs::create_directories(path)) {
-      cerr << "ensure_path_exists() creation of path '" << path << "' failed.";
+      Log::cerr << "ensure_path_exists() creation of path '" << path << "' failed.";
       return false;
     }
 

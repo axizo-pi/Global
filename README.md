@@ -1,9 +1,21 @@
-# Components which can be used in any project
+# Global library
 
-**Version:** 19
+**Version: 0.0.20 **
+
+This contains generic components extracted from `V3DLib`, which can be used in any project.
+
+Extracted these when I found a use for them in other, related, projects.
+
+------------------------------------------------------------------------------
 
 ## Version history
 
+For now, this registers just the lowest version number.
+
+  - 20:
+    * Moved Log unit tests from V3DLib to Global
+    * Removed V3DLib log init
+    * Tweaks and refactoring in Log
   - 19:
     * Moved Exception from V3DLib to global
     * Added namespace 'string' to string functions

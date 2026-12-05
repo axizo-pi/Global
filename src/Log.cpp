@@ -23,6 +23,7 @@ bool shutting_down() {
   return s_logging_shut_down;
 }
 
+
 class Modifiers {
 public:
   // Can be used with any logging form;
@@ -102,11 +103,11 @@ bool Modifiers::do_fixed() {
   return ret;
 }
 
+
 Modifiers s_modifiers;
-
 const unsigned long ROLLOVER = 100*1024*1024;
-
 bool s_cout_show_timestamp = true;
+
 
 std::string timestamp() {
   char time_buf[256];
@@ -200,47 +201,61 @@ void rollover(std::string const &dir, std::string const &file) {
 }
 
 
+std::string level_to_str(Level level) {
+  switch(level) {
+    case DDEBUG : return "Debug";
+    case INFO   : return "Info";
+    case WARNING: return "Warning";
+    case ERROR  : return "Error";
+    case FATAL  : return "Fatal";
+    default     : return "Unknown";
+  }
+}
+
+
 /**
- * Internal Logger
+ * @brief Internal Logger
  */
 class IntLogger {
 public:
-  IntLogger(Logger::Level level) : m_level(level) {}
+  IntLogger(Level level) : m_level(level) {}
 
-  virtual bool will_output(Logger::Level level) const {
+  virtual bool will_output(Level level) const {
     return  (m_level <= level);
   }
 
-  void out(Logger::Level level, std::string const &msg) {
+  void out(Level level, std::string const &msg) {
     if (shutting_down()) return;
 
     if (m_level > level) return; 
     _out(level, msg);
   }
 
-protected:
-  Logger::Level m_level = Logger::DDEBUG;
+  Level level() const { return m_level; }
 
-  virtual void _out(Logger::Level level, std::string const &msg) = 0;
+protected:
+  Level m_level = DDEBUG;
+
+  virtual void _out(Level level, std::string const &msg) = 0;
 };
 
 
 class CoutLogger: public IntLogger {
 public:
-  CoutLogger(Logger::Level level = Logger::Level::DDEBUG) : IntLogger(level) {}
+  CoutLogger(Level level = Level::DDEBUG) : IntLogger(level) {}
 
 protected:
 
-  void _out(Logger::Level level, std::string const &msg) override {
+  void _out(Level level, std::string const &msg) override {
     if (!s_log_to_cout) return;
 
-    if (level > Logger::ERROR) {
+    if (level > ERROR) {
       std::cerr << msg;
     } else {
       std::cout << msg;
     }
 
-    if (level == Logger::FATAL) {
+    if (level == FATAL) {
       std::flush(std::cout);
       std::flush(std::cerr);
     }
@@ -250,9 +265,9 @@ protected:
 
 class FileLogger: public IntLogger {
 public:
-  FileLogger(Logger::Level level = Logger::Level::DDEBUG) : IntLogger(level) {}
+  FileLogger(Level level = Level::DDEBUG) : IntLogger(level) {}
 
-  bool will_output(Logger::Level level) const override {
+  bool will_output(Level level) const override {
     if (m_log_dir.empty()) return false;
     if (m_file.empty())    return false;
 
@@ -266,7 +281,7 @@ public:
   static std::string log_dir()           { return m_log_dir; }
 
 protected:
-  void _out(Logger::Level level, std::string const &msg) override {
+  void _out(Level level, std::string const &msg) override {
     using namespace std;
 
     if (m_log_dir.empty()) return;
@@ -304,11 +319,33 @@ private:
 
 std::string FileLogger::m_log_dir;
 
-
-CoutLogger cout_logger(Logger::Level::WARNING);
+CoutLogger cout_logger(Level::WARNING);
 FileLogger file_logger;
 
 }  // anon namespace
+
+
+void set_log_dir(std::string const &path) {
+  create_directory_if_missing(path);
+  FileLogger::log_dir(path);
+}
+
+std::string log_dir() {
+  return FileLogger::log_dir();
+}
+
+
+void set_log_file(std::string const &file) {
+  file_logger.log_file(file);
+}
+
+std::string log_file() {
+  return file_logger.log_file();
+}
+
+
+void log_to_cout(bool val) { s_log_to_cout = val; }
+bool log_to_cout()         { return s_log_to_cout; }
 
 
 LogItem::~LogItem() noexcept(false) {
@@ -416,11 +453,11 @@ std::string Logger::msg() {
   std::string prefix = "";
 
   switch (m_level) {
-    case DDEBUG:  prefix = "DEBUG: ";   break;
-    case INFO:    prefix = " INFO: ";    break;
-    case WARNING: prefix = "WARNING: "; break;
-    case ERROR:   prefix = "ERROR: ";   break;
-    case FATAL:   prefix = "FATAL: ";   break;
+    case DDEBUG:  prefix = "DEBUG: "; break;
+    case INFO:    prefix = " INFO: "; break;
+    case WARNING: prefix = " WARN: "; break;
+    case ERROR:   prefix = "ERROR: "; break;
+    case FATAL:   prefix = "FATAL: "; break;
   }
 
   //assertq(!m_buf.str().empty(), "m_buf is empty!");  // See Note 1
@@ -445,7 +482,10 @@ void Logger::flush(bool do_throw) {
     cout_logger.out(m_level, buf + msg());
   }
 
+  //std::cout << "Logger.flush file in_level: " << m_level << ", out level: " << file_logger.level() << std::endl;
+
   if (file_logger.will_output(m_level)) {
+    //std::cout << "Logger.flush file outputting: " << msg() << std::endl;
     file_logger.out(m_level, timestamp() + msg());
   }
   
@@ -456,44 +496,6 @@ void Logger::flush(bool do_throw) {
   }
 
   m_buf.str("");
-}
-
-
-void set_log_dir(std::string const &path) {
-  create_directory_if_missing(path);
-  FileLogger::log_dir(path);
-}
-
-std::string log_dir() {
-  return FileLogger::log_dir();
-}
-
-
-void set_log_file(std::string const &file) {
-  file_logger.log_file(file);
-}
-
-std::string log_file() {
-  return file_logger.log_file();
-}
-
-
-/**
- * @brief Enable logging to default logfile
- */
-void enable_log_file() {
-  // Only do this if not set yet
-  assert(log_dir().empty());
-  assert(log_file().empty());
-
-  std::filesystem::path cwd = std::filesystem::current_path() / "log";
-  set_log_dir(cwd.string());
-  set_log_file("V3DLib.log");
-}
-
-
-void log_to_cout(bool val) {
-  s_log_to_cout = val;
 }
 
 
@@ -526,14 +528,14 @@ void assertq(bool condition, const std::string &msg, bool do_break) {
 }
 
 
-Logger debug(Logger::DDEBUG);
-Logger cdebug(Logger::DDEBUG);
+Logger debug(Level::DDEBUG);
+Logger cdebug(Level::DDEBUG);
 Logger cout;
 Logger info;
-Logger warn(Logger::WARNING);
-Logger cerr(Logger::ERROR);
-Logger error(Logger::ERROR);
-Logger fatal(Logger::FATAL);
+Logger warn(Level::WARNING);
+Logger cerr(Level::ERROR);
+Logger error(Level::ERROR);
+Logger fatal(Level::FATAL);
 
 
 cout_timestamp::cout_timestamp(bool val) {
@@ -544,6 +546,21 @@ cout_timestamp::cout_timestamp(bool val) {
 
 cout_timestamp::~cout_timestamp() {
   s_cout_show_timestamp = m_prev;
+}
+
+
+std::string dump() {
+  std::string ret;
+
+  // Log dir and file are actually not part of settings, showing because useful
+  ret << "Log Settings: "                                       << "\n"
+      << "  Log Dir    : " << log_dir()                         << "\n"
+      << "  Log File   : " << log_file()                        << "\n"
+      << "  Log to cout: " << (log_to_cout()?"yes":"no")        << "\n"
+      << "  Cout level : " << level_to_str(cout_logger.level()) << "\n"
+      << "  File level : " << level_to_str(file_logger.level());
+
+  return ret;
 }
 
 } // namespace Log

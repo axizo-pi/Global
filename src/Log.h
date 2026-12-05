@@ -12,6 +12,15 @@ namespace Log {
 
 class Logger;
 
+enum Level {
+  DDEBUG,  // prefix D to avoid conflict with define
+  INFO,
+  WARNING,
+  ERROR,
+  FATAL
+};
+
+
 /**
  * @brief Modifiers for input values
  */
@@ -54,20 +63,17 @@ private:
  */
 class Logger {
 public:
-  enum Level {
-    DDEBUG,  // prefix D to avoid conflict with define
-    INFO,
-    WARNING,
-    ERROR,
-    FATAL
-  };
 
   Logger(Level level = INFO) : m_level(level) {}
   ~Logger();
 
 
   template <typename T>
-  inline LogItem operator<<(T rhs) { auto ret = LogItem(*this); ret << rhs; return ret; };
+  inline LogItem operator<<(T rhs) {
+    auto ret = LogItem(*this);
+    ret << rhs;
+    return ret;
+  };
 
   std::stringstream &buf() { return m_buf; }
   void flush(bool do_throw);
@@ -84,8 +90,8 @@ void set_log_dir(std::string const &path);
 std::string log_dir();
 void set_log_file(std::string const &file);
 std::string log_file();
-void enable_log_file();
 void log_to_cout(bool val);
+bool log_to_cout();
 
 void assertq(bool condition, const std::string &msg = "", bool do_break = false);
 
@@ -109,6 +115,8 @@ public:
 private:
   bool m_prev;
 };
+
+std::string dump();
 
 } // namespace Log
 
