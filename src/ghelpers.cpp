@@ -76,10 +76,11 @@ std::string from_file(std::string const &filename) {
   ifstream::pos_type fileSize = ifs.tellg();
   ifs.seekg(0, ios::beg);
 
-  vector<char> bytes(fileSize);
-  ifs.read(bytes.data(), fileSize);
+	auto size = (std::size_t) fileSize;
+  vector<char> bytes(size);
+  ifs.read(bytes.data(), size);
 
-  return string(bytes.data(), fileSize);
+  return string(bytes.data(), size);
 }
 
 
