@@ -10,7 +10,13 @@ namespace string {
 
 bool contains(std::string const &s1, std::string const &s2);
 std::vector<std::string> split(std::string s, const std::string& delimiter, bool do_all = true);
+
+std::string tabbed(int tab_size, std::string const &val);
+std::string tabbed(int tab_size, int val);
+inline std::string tabs(int tab_size) { return tabbed(tab_size, ""); }
 std::string indentBy(int indent);
+std::string indent(std::string const &src, int num_spaces);
+
 bool begins_with(std::string const &rhs, std::string const &prefix);
 bool hasEnding (std::string const &fullString, std::string const &ending);
 std::string trim(std::string const &s);

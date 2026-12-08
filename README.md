@@ -1,6 +1,6 @@
 # Global library
 
-**Version: 0.0.20 **
+**Version: 0.0.21 **
 
 This contains generic components extracted from `V3DLib`, which can be used in any project.
 
@@ -10,8 +10,10 @@ Extracted these when I found a use for them in other, related, projects.
 
 ## Version history
 
-For now, this registers just the lowest version number.
+This registers just the lowest version number.
 
+  - 21:
+    * Moved tabbing and indent routines to Global.
   - 20:
     * Moved Log unit tests from V3DLib to Global
     * Removed V3DLib log init

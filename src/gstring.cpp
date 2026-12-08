@@ -57,6 +57,24 @@ bool contains(std::string const &s1, std::string const &s2) {
 }
 
 
+std::string tabbed(int tab_size, std::string const &val) {
+  std::string ret;
+  for (int i = (int) val.size(); i < tab_size; ++i ) {
+    ret << " ";
+  }
+
+  ret << val;
+  return ret;
+}
+
+
+std::string tabbed(int tab_size, int val) {
+  std::string tmp;
+  tmp << val;
+  return tabbed(tab_size, tmp);
+}
+
+
 /**
  * Return a string containing the passed number of spaces.
  *
@@ -69,6 +87,41 @@ std::string indentBy(int indent) {
 
   for (int i = 0; i < indent; i++) ret += " ";
   return ret;
+}
+
+
+/**
+ * @brief Add indent to given string.
+ *
+ * This works on multiline strings.
+ */
+std::string indent(std::string const &src, int num_spaces) {
+  if (src.empty()) return ""; 
+
+  auto tmp = split(src, "\n", true);
+
+  std::string out;
+  for (int i = 0; i < (int) tmp.size(); i++) {
+    auto const &line = tmp[i];
+
+    if (!line.empty()) {
+      out << tabs(num_spaces) << line;
+    }
+
+    out << "\n";
+
+    //if (i < (int) tmp.size() - 1) {
+    //  out << "\n";
+    //}
+  }
+
+  //out << tabs(num_spaces);
+
+  //if (!src.empty()) {
+  //  out << "\n" ;
+  //}
+
+  return out;
 }
 
 
