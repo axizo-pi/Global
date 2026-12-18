@@ -1,6 +1,6 @@
 # Global library
 
-**Version: 0.0.21 **
+**Version: 0.0.22 **
 
 This contains generic components extracted from `V3DLib`, which can be used in any project.
 
@@ -12,6 +12,8 @@ Extracted these when I found a use for them in other, related, projects.
 
 This registers just the lowest version number.
 
+  - 22:
+    * List of timers in Timers from vector to map. Only 1% improvement :-(
   - 21:
     * Moved tabbing and indent routines to Global.
   - 20:

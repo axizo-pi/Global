@@ -52,6 +52,30 @@ float diff_time(timeval const &tvStart, timeval &tvDiff) {
   return ret;
 }
 
+
+inline long time_long(timeval const &val, int count = 1) {
+  return (val.tv_sec*1000000l + val.tv_usec)/count;  // type long int
+}
+
+
+inline std::string time_to_str(timeval const &val, int count = 1) {
+
+#define format "%2ld.%06lds"
+
+  assert(count > 0);
+  char buf[128]; 
+
+  auto tmp = time_long(val, count);
+  auto avg_sec = tmp/1000000l;
+  auto avg_usec = tmp % 1000000l;
+
+  sprintf(buf, format, avg_sec, avg_usec);
+
+  return buf;
+
+#undef format  
+}
+
 } // anon namespace
 
 ////////////////////////////////////////////////////////////
@@ -163,10 +187,9 @@ void MaxWidths::update(Timer const &timer) {
 
 
 void MaxWidths::update(Timers const &timers) {
-  for (int i = 0; i < (int) timers.list().size(); ++i) {
-    auto const &n = timers.list()[i];
-    update(n);
-  }
+  for (auto const &search: timers.map()) {
+    update(search.second);
+  }  
 }
 
 
@@ -228,39 +251,12 @@ void Timer::stop() {
 timeval Timer::diff_time() {
   timeval tvDiff;
   m_diff = ::diff_time(tvStart, tvDiff);
-
-  if (m_count == 0) {
-    return tvDiff;
-  } else {
-    return tvTotal;
-  }
+  return (m_count == 0)?tvDiff: tvTotal;
 }
 
 
-long Timer::time_long(timeval const &val, int count) const {
-  auto tmp = (val.tv_sec*1000000l + val.tv_usec)/count;  // type long int
-  return tmp;
-}
-
-
-std::string Timer::time_to_str(timeval const &val, int count) const {
-
-#define format "%2ld.%06lds"
-
-  assert(count > 0);
-  char buf[128]; 
-
-  auto tmp = time_long(val, count);
-  auto avg_sec = tmp/1000000l;
-  auto avg_usec = tmp % 1000000l;
-
-  sprintf(buf, format, avg_sec, avg_usec);
-
-  return buf;
-
-#undef format  
-}
-
+long Timer::total()   const { return time_long(tvTotal); }
+long Timer::average() const { return time_long(tvTotal, m_count); }
 
 std::string Timer::total_str() const { return time_to_str(tvTotal); }
 std::string Timer::avg_str()   const { return time_to_str(tvTotal, m_count); }
@@ -286,9 +282,8 @@ std::string Timer::dump_g(MaxWidths const &widths, bool show_extended) {
   }
 
   std::string ret;
-
-  ret << pad(m_label, widths.label()) << " ";
-  ret << buf2;
+  ret << pad(m_label, widths.label()) << " "
+      << buf2;
   return ret;
 }
 
@@ -326,9 +321,7 @@ std::string Timer::dump(bool show_extended) {
   }
 
   std::string ret;
-
-  ret << m_label << ": "
-      << buf2;
+  ret << m_label << ": " << buf2;
   return ret;
 }
 
@@ -373,30 +366,40 @@ Timer &Timers::start(std::string const &label) {
     m_total.start();
   }
 
-  int index = find(label);
+  auto p_timer = find(label);
 
-  if (index == -1) {
+  if (p_timer == nullptr) {
     //warn << "Adding timer '" << label << "'";
-    m_list << Timer(label);
-    index = (int) m_list.size() - 1;
+    m_list.insert({label, Timer(label)});
+    p_timer = find(label);
   } else {
-    if (m_list[index].started()) {
+    if (p_timer->started()) {
       cerr << "Profile timer '" << label << "' already started."; // << thrw;
       breakpoint;
     }
   }
 
-  m_list[index].start();
+  p_timer->start();
   timers_did_end = false;
 
-  return m_list[index];
+  return *p_timer; 
 }
 
 
 void Timers::stop(std::string const &label) {
-  int index = find(label);
-  assert(index != -1);
-  m_list[index].stop();
+  auto p_timer = find(label);
+  assert(p_timer != nullptr);
+  p_timer->stop();
+}
+
+
+std::vector<Timer> Timers::to_vector() const {
+  std::vector<Timer> ret;
+
+  for (auto const &s : m_list) {
+    ret << s.second;
+  }
+  return ret;
 }
 
 
@@ -410,7 +413,7 @@ std::vector<int> Timers::sort_indexes() {
     return data;
   };
 
-  auto &list      = m_list;
+  auto list      = to_vector();
   auto &sort_data = m_sort_data;
 
   auto comp = [&list, &sort_data, &to_lower](int lhs_index, int rhs_index) -> bool {
@@ -494,6 +497,7 @@ std::string Timers::emit_headers(MaxWidths &widths, bool show_minmax) {
 
 std::string Timers::dump(bool show_minmax) {
   auto indexes = sort_indexes();
+  auto list    = to_vector();
   MaxWidths widths;
   widths.update(*this);
   widths.update(m_total);
@@ -505,7 +509,7 @@ std::string Timers::dump(bool show_minmax) {
       << "\n";
 
   for (int i = 0; i < (int) indexes.size(); ++i) {
-    buf << "  " << m_list[indexes[i]].dump_g(widths, show_minmax) << "\n";
+    buf << "  " << list[indexes[i]].dump_g(widths, show_minmax) << "\n";
   }
 
   return buf;
@@ -537,19 +541,23 @@ void Timers::end(bool log_info, bool show_minmax) {
 /**
  * @brief Search timer by label
  *
- * @return index of found timer, -1 if not found
+ * @return ptr to found timer, nullptr if not found
  */
-int Timers::find(std::string const &label) {
-  int index = -1;
-
-  for (int i = 0; i < (int) m_list.size(); ++i) {
-    if (label == m_list[i].label()) {
-      index = i;
-      break;
-    }
+Timer *Timers::find(std::string const &label) {
+/*	
+  auto s = m_list.find(label);
+   if (s != m_list.end()) {
+    return &(s->second);
   }
+  return nullptr;
+*/	
 
-  return index;
+  try {
+    return &m_list.at(label);
+  } catch(const std::out_of_range& ex) {
+    //std::cout << "Timers::find out_of_range" << '\n';
+    return nullptr;
+  }
 }
 
 

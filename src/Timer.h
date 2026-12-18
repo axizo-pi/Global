@@ -2,6 +2,7 @@
 #define _EXAMPLE_SUPPORT_TIMER_H
 #include <sys/time.h>
 #include <vector>
+#include <map>
 #include <string>
 
 class MaxWidths;  // Forward declaration
@@ -35,9 +36,9 @@ public:
   bool started() const { return m_started; }
 
   std::string const &label() const { return m_label; }
-  long total()   const { return time_long(tvTotal); }
+  long total() const;
   std::string total_str() const;
-  long average() const { return time_long(tvTotal, m_count); }
+  long average() const;
   std::string avg_str() const;
   int count() const { return m_count; }
   std::string min_str() const;
@@ -61,10 +62,7 @@ private:
 
   timeval tvMin;
   timeval tvMax = {0,0};
-
   timeval diff_time();
-  long time_long(timeval const &val, int count = 1) const;
-  std::string time_to_str(timeval const &val, int count = 1) const;
 
   std::vector<timeval> m_history;
 };
@@ -82,9 +80,45 @@ private:
  *    timers.end();         // Display recorded values
  *
  * Timers can be started and stopped as often as needed.
+ *
+ * =========================================================
+ * Notes
+ * =====
+ *
+ * 1. Replacing vector timer list with map did not result in the hoped for timing improvement.
+ *    In a stress test, with 3 timers being used 95 million times, the timing improvement
+ *    is about 1%.
+ *
+ * 2. Timers in intensive loops can have a significant impact on profile timing. E.g.:
+ *
+ * ```
+ * for (int i = 0; i < i_size; i++) {
+ *   for (int j = 0; j < j_size; j++) {
+ *			timers.start("dummy");
+ *			// Nothing happens here
+ *			timers.stop("dummy");
+ *			...
+ *   }
+ * }
+ * ```
+ *
+ *   Profiling with dummy timer:
+ *
+ * ```
+ *  Label                      Total    Steps     Average
+ *  ==================== =========== ======== ===========
+ *                 Total 263.386253s        1 263.386253s
+ *                 dummy  24.145792s 95071680   0.000000s
+ *	...
+ * ```
+ *
+ *   Turns out that the timing itself is highly dynamic, i.e. a small change will render the
+ *   time of the timer itself to insignificance.
  */
 class Timers {
 public:
+	using Map = std::map<std::string, Timer>;
+
   enum SortColumn {
     None,
     Label,
@@ -99,7 +133,7 @@ public:
   void end(bool log_info = false, bool show_minmax = false);
   std::string dump(bool show_minmax = false);
   Timers &sort(SortColumn sort_column, bool desc = false);
-  std::vector<Timer> const &list() const { return m_list; }
+  Map const &map() const { return m_list; }
 
 private:
   struct SortData {
@@ -109,9 +143,10 @@ private:
   } m_sort_data;
 
   Timer m_total;
-  std::vector<Timer> m_list;
+  Map m_list;
 
-  int find(std::string const &label);
+  std::vector<Timer> to_vector() const;
+  Timer *find(std::string const &label);
   std::vector<int> sort_indexes();
   std::string emit_headers(MaxWidths &widths, bool show_minmax);
 };
