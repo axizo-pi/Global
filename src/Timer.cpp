@@ -62,12 +62,17 @@ inline std::string time_to_str(timeval const &val, int count = 1) {
 
 #define format "%2ld.%06lds"
 
-  assert(count > 0);
+  long tmp      = 0l;
+  long avg_sec  = 0l;
+  long avg_usec = 0l;
+
   char buf[128]; 
 
-  auto tmp = time_long(val, count);
-  auto avg_sec = tmp/1000000l;
-  auto avg_usec = tmp % 1000000l;
+	if (count > 0) {
+    tmp      = time_long(val, count);
+    avg_sec  = tmp/1000000l;
+    avg_usec = tmp % 1000000l;
+	}
 
   sprintf(buf, format, avg_sec, avg_usec);
 
@@ -404,7 +409,10 @@ std::vector<Timer> Timers::to_vector() const {
 
 
 std::vector<int> Timers::sort_indexes() {
-  assert(!m_list.empty());
+  if (m_list.empty()) {
+		warn << "sort_indexes: list is empty, nothing to sort";
+		return {};
+	}
 
   auto to_lower = [] (std::string data) -> std::string {
     std::transform(data.begin(), data.end(), data.begin(),
