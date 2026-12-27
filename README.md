@@ -4,7 +4,63 @@
 
 This contains generic components extracted from `V3DLib`, which can be used in any project.
 
-Extracted these when I found a use for them in other, related, projects.
+Extracted these when I found a use for them in other (related) projects.
+
+## Components (not complete)
+
+### Log
+
+API to log items and values to standard output and/or file.
+
+- Has global objects for various logging levels
+- Uses `<<` operator for output.
+- Takes certain modifiers, e.g. 'hex', 'thrw'
+- Performs rollover of logfiles.
+
+Example:
+
+```
+Log::warn << "epoch: " << epoch << " ======== acc: " << (1 - sum)*100;
+```
+
+Output:
+
+```
+[2026-12-27 16:41:39]  WARN: epoch: 500 ======== acc: 99.999954
+```
+
+### Timer
+
+Defines Timer objects, basically for profiling.
+
+- Tracks number of times called and average over calls.
+
+It also includes a global timers list, which can be used for intrusive profiling.
+
+Example:
+
+```
+// Somewhere in code
+timers.start("forward");
+...
+timers.stop("forward");
+
+
+// At end of program
+std::cout << timers.dump() << std::endl;
+```
+
+Output:
+
+```
+Global Timers:
+  Label                        Total Steps    Average 
+  ======================= ========== ===== ========== 
+                    Total 24.730027s     1 24.730027s 
+                  forward  2.749069s  5010  0.000548s 
+  ...
+
+```
 
 ------------------------------------------------------------------------------
 
