@@ -1,12 +1,18 @@
 # Global library
 
-**Version: 0.0.22 **
+**Version: 0.0.22**
 
 This contains generic components extracted from `V3DLib`, which can be used in any project.
 
 Extracted these when I found a use for them in other (related) projects.
 
 ## Components (not complete)
+
+
+- [Log](#log)
+- [Timer](#timer)
+- [Settings](#settings)
+
 
 ### Log
 
@@ -61,6 +67,32 @@ Global Timers:
   ...
 
 ```
+
+### Settings
+
+ Handles files and string buffers containing key/value pairs in the following form:
+
+ ```
+ a = 1
+ b = Hello          # Some comment
+ c = 123.456e-7f
+ ```
+
+ - Whitespace around the keys and values is disregarded.
+ - Comments are ignored.
+ - The layout is also used as message headers in remote communication.
+
+ Double quotes can be used for the value part. Advantages:
+   - Preceding and following whitespace preserved
+   - Special format characters (eg. '=', '#') can be used
+   - Double quotes allow a file to be used in both `c++` and `ruby`.
+ 
+ The following are equivalent:
+ ```
+ key =A simple string
+        key     =       A simple string
+     key = "A simple string"
+ ```
 
 ------------------------------------------------------------------------------
 

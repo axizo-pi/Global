@@ -34,6 +34,7 @@ else
 endif
 
 OBJ := \
+  src/Settings.o  \
   src/Timer.o  \
   src/debug.o  \
   src/gstring.o  \
